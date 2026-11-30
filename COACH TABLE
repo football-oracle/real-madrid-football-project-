@@ -1,0 +1,8 @@
+CREATE TABLE COACH (
+    coach_id       NUMBER PRIMARY KEY,
+    coach_name     VARCHAR2(100) NOT NULL,
+    age            NUMBER(3),
+    nationality    VARCHAR2(50),
+    game_style     VARCHAR2(150),
+    salary         NUMBER(14,2)
+);
