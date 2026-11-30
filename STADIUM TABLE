@@ -1,0 +1,6 @@
+CREATE TABLE STADIUM (
+    stadium_id    NUMBER PRIMARY KEY,
+    stadium_name  VARCHAR2(100) NOT NULL,
+    location      VARCHAR2(150),
+    capacity      NUMBER,
+    opened_year   NUMBER(4));
