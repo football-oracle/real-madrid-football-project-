@@ -1,0 +1,17 @@
+CREATE OR REPLACE FUNCTION FN_TOTAL_SALARY (p_table_name IN VARCHAR2) 
+RETURN NUMBER IS
+    v_total NUMBER := 0;
+    
+BEGIN
+    
+    IF p_table_name = 'PLAYER' THEN
+        SELECT NVL(SUM(salary), 0) INTO v_total FROM PLAYER;
+ 
+ 
+    ELSIF p_table_name = 'COACH' THEN
+        SELECT NVL(SUM(salary), 0) INTO v_total FROM COACH;
+    END IF;
+    
+    RETURN v_total;
+END;
+/
