@@ -1,0 +1,2 @@
+constraint chk_coach_salary check (salary >= 0),           
+    constraint chk_coach_age check (age >= 18 and age <= 100)
