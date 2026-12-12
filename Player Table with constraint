@@ -1,0 +1,9 @@
+constraint uq_player_jersey unique (jersey_number),
+    
+    constraint chk_player_foot check (preferred_foot in ('Right', 'Left', 'Both')),
+    
+    constraint chk_player_jersey check (jersey_number between 1 and 99),
+    
+    constraint chk_player_salary check (salary >= 0),
+    
+    constraint chk_player_age check (age >= 18 and age <= 100) 
