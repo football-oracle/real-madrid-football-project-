@@ -1,0 +1,82 @@
+# database crud logic
+   
+    def load_data(self):
+        cfg = tables[self.current_table]
+        for i in self.trees.get_children(): self.trees.delete(i)
+        
+        cols = [f"fn_format_money({c}) as {c}" if c == "SALARY" else c for c in cfg["cols"]]
+        with self.conn.cursor() as cur:
+            cur.execute(f"select {', '.join(cols)} from {cfg['table']} order by {cfg['pk']}")
+            for r in cur.fetchall():
+                formatted_row = []
+                for v in r:
+                    if isinstance(v, (datetime, date)):
+                        formatted_row.append(v.strftime("%Y-%m-%d"))
+                    elif v is None:
+                        formatted_row.append("")
+                    else:
+                        formatted_row.append(str(v))
+                self.trees.insert("", "end", values=formatted_row)
+
+    def select_record(self):
+        if not self.trees.selection(): return
+        data = dict(zip(tables[self.current_table]["cols"], self.trees.item(self.trees.selection()[0], "values")))
+        self.curr_id = data[tables[self.current_table]["pk"]]
+        
+        for col, (e, typ) in self.entries.items():
+            val = data.get(col, "")
+            if isinstance(e, ttk.Combobox): e.set(val)
+            else: e.delete(0, tk.END); e.insert(0, val)
+
+    def get_vals(self):
+        vals = {}
+        for col, (e, typ) in self.entries.items():
+            v = e.get().strip()
+            if not v: vals[col] = None
+            elif typ == "int": vals[col] = int(v)
+            elif typ == "money": vals[col] = float(v.replace("$","").replace(",",""))
+            elif typ == "date": vals[col] = datetime.strptime(v, "%Y-%m-%d").date()
+            else: vals[col] = v
+        return vals
+
+    def add(self):
+        cfg, vals = tables[self.current_table], self.get_vals()
+        try:
+            cols = [cfg["pk"]] + list(vals.keys())
+            expr = [":id"] + [f":{k}" for k in vals.keys()]
+            with self.conn.cursor() as cur:
+                cur.execute(f"insert into {cfg['table']} ({','.join(cols)}) values ({','.join(expr)})", {"id": None, **vals})
+            self.conn.commit(); self.load_data()
+        except Exception as e: messagebox.showerror("error", str(e))
+
+    def update(self):
+        if not self.curr_id: return messagebox.showwarning("warning", "select a row first")
+        cfg, vals = tables[self.current_table], self.get_vals()
+        try:
+            sets = [f"{k} = :{k}" for k in vals.keys() if k != cfg["pk"]]
+            binds = {k: v for k, v in vals.items() if k != cfg["pk"]}
+            binds["rid"] = self.curr_id
+            with self.conn.cursor() as cur:
+                cur.execute(f"update {cfg['table']} set {','.join(sets)} where {cfg['pk']} = :rid", binds)
+            self.conn.commit(); self.load_data()
+        except Exception as e: messagebox.showerror("error", str(e))
+
+    def delete(self):
+        if not self.curr_id: return messagebox.showwarning("warning", "select a row first")
+        if not messagebox.askyesno("confirm", "delete this record?"): return
+        try:
+            with self.conn.cursor() as cur:
+                cur.execute(f"delete from {tables[self.current_table]['table']} where {tables[self.current_table]['pk']} = :id", {"id": self.curr_id})
+            self.conn.commit(); self.load_data()
+        except Exception as e: messagebox.showerror("error", str(e))
+
+    def show_salary(self):
+        try:
+            with self.conn.cursor() as cur:
+                cur.execute("select fn_total_salary('PLAYER'), fn_total_salary('COACH') from dual")
+                res = cur.fetchone()
+            messagebox.showinfo("financial report", f"total players salary: ${res[0]:,.2f}\n\ntotal coaches salary: ${res[1]:,.2f}")
+        except Exception as e: messagebox.showerror("error", str(e))
+
+    def close(self):
+        self.conn.close(); self.root.destroy()
